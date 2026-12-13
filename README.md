@@ -1,5 +1,7 @@
 # Go1 C++ Deployment
 
+[简体中文](README.zh-CN.md)
+
 Run Go1 RL Lab locomotion policies on a Unitree Go1 using its onboard Linux ARM64 computer and the Go1 Legged SDK LowLevel UDP interface. The controller uses a finite-state machine adapted from the [Go2 C++ deployment project](https://github.com/wty-yy/unitree_cpp_deploy/tree/go2), with ONNX Runtime inference and four policy slots selectable from the stock remote.
 
 ## 1. Install build dependencies
