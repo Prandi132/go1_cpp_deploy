@@ -41,6 +41,8 @@ python -m pip install 'cmake>=3.18,<5'
 | Start + 下 | `policies/down/` |
 | Start + 右 | `policies/right/` |
 
+本部署程序面向由 [go1_rl_ctsmoe](https://github.com/Prandi132/go1_rl_ctsmoe) 训练并导出的 Go1 策略。如果要部署其他项目训练的策略，需要针对其观测布局、缩放与历史帧、速度指令接口、关节顺序、动作映射和控制周期适配导出校验与控制器。完成适配后，先做离线检查和仿真验证，再上真机。
+
 支持 Go1 RL Lab 中 `go1-flat`、`go1-mixed` 和 `go1-mixed-moe-cts` 任务的自包含 ONNX 导出。控制器读取导出的部署元数据，每 20 ms 接收一个形状为 `[1, 225]` 的 float32 观测（5 帧，每帧 45 维），并输出 12 个关节动作。
 
 如果用同一个策略填充四档，可将下面的路径替换为你的导出目录。
@@ -78,13 +80,22 @@ getconf GNU_LIBC_VERSION
 
 ## 4. 启动控制并使用遥控器
 
-首次测试时支撑 Go1，让四腿远离人员和障碍物。按固件说明将 Go1 切换到 Basic／LowLevel 模式，确保此程序独占低层 UDP 控制接口。默认电机控制板地址为 `192.168.123.10:8007`，本机监听端口为 `8090`。如果现场网络不同，在 `config/config.yaml` 中修改。复制文件和 SSH 登录使用机载电脑的地址。[Unitree Go1 SDK 和固件要求](https://github.com/unitreerobotics/unitree_legged_sdk/tree/go1)
+### 启动脚本前，先用原装遥控器切换模式
 
-在 Go1 中运行控制器，等终端显示 `Go1 LowState ready`。此时控制器处于 Passive。
+1. 给 Go1 开机，确认原装遥控器已连接。让 Go1 位于平坦地面，确保四腿周围没有人或障碍物，把摇杆回中。
+2. 如果 Go1 正站立，按住 **L2** 再按 **A**，松开按键，等机身完全趴稳。
+3. 趴稳后，同时按下 **L1 + L2 + Start**，进入允许关节级控制的 LowLevel 模式，然后松开所有按键。如果遥控器反应与说明不同，先核对该机型和固件的操作方式。[Unitree 官方 Go1 低层控制说明](https://github.com/unitreerobotics/unitree_ros_to_real#run-the-package)
+4. 首次联调时，用稳定的支架或吊带承托机身，让四腿能自由活动。人员远离四腿，确认没有其他程序在发送低层指令，再启动本控制器。
+
+电机控制板默认地址为 `192.168.123.10:8007`，本机监听端口为 `8090`。需要调整时编辑 `config/config.yaml`。SSH 登录使用机载电脑自己的地址。
+
+在 Go1 机载电脑的部署目录中启动控制器。
 
 ```bash
 ./run.sh hardware
 ```
+
+等待终端显示 `Go1 LowState ready`。这表示程序已经收到有效的低层反馈，并以 Passive 状态启动。如果终端一直等待 `LowState`，用 Ctrl+C 停止程序，检查机器人模式和网络。遥控器摇杆保持回中，先按 A 站立并等姿态稳定，再用 Start + 方向键选策略。先从零指令开始，确认动作正常后再轻推摇杆。
 
 | 遥控器操作 | 功能 |
 | --- | --- |
@@ -109,7 +120,42 @@ getconf GNU_LIBC_VERSION
 | `policies/` | 本地 ONNX 策略和对应的导出元数据 |
 | `docs/DEPLOY.md` | 实机操作和配置说明，也会随部署包复制 |
 
-默认配置关闭 CSV 记录。更换策略时，可以在机载电脑的部署目录中同时替换对应档位的 ONNX 和 YAML。调整手柄速度范围时，编辑部署目录下的 `config/velocity_commands.yaml`。改完后执行离线检查并重启控制器。如果希望下次打包保留修改，也要更新源码工作区内的对应文件。
+在 Go1 上更换策略时，把新导出的 ONNX 和 YAML 一起替换到对应档位，离线检查后再重启控制器。若希望后续打包保留策略或配置的修改，也要同步更新源码工作区。
+
+### 默认常规与 Boost 速度
+
+上、下、左、右四档在 `config/velocity_commands.yaml` 中默认使用同一组范围。按住 RT（R2）使用 Boost，松开恢复常规范围。下表是机身坐标系下的速度指令范围。右档还对前后速度指令施加 1 m/s² 的加速和减速限制。
+
+| 速度指令 | 常规范围 | RT Boost 范围 |
+| --- | --- | --- |
+| 前后 `vx`（m/s） | −1 到 +1 | −2 到 +2 |
+| 横移 `vy`（m/s） | −1 到 +1 | −0.5 到 +0.5 |
+| 偏航角速度 `wz`（rad/s） | −2 到 +2 | −1 到 +1 |
+
+将某档的 `boost.enabled` 设为 `false`，该档按住 RT 时仍使用常规范围。修改后可用 `./run.sh check down` 查看下档生效范围，也可以把 `down` 换成其他方向。
+
+### CSV 日志
+
+随包配置默认关闭两类 CSV 日志。编辑部署目录中的 `config/config.yaml`，把下面的字段合并到对应档位已有的配置中，保留该档的其他设置。以下示例在下档开启两类日志。
+
+```yaml
+FSM:
+  Velocity_Down:
+    logging:
+      enabled: true
+      dt: 0.01
+    inference_logging:
+      enabled: true
+```
+
+要关闭某类日志，将对应的 `enabled` 设为 `false`。下档和右档关闭逐帧日志时要保留显式的 `inference_logging.enabled: false`，因为省略该设置时这两档会默认开启。修改后重启控制器。
+
+| `policies/<档位>/logs/` 下的文件 | 记录内容 |
+| --- | --- |
+| `run_data_*.csv` | 目标关节角和实测关节角、关节速度、估算力矩、温度、IMU、足端力和触地标志、原始摇杆和固定指令，以及模型提供的权重和隐变量。用 `logging.dt` 设置反馈采样间隔，单位为秒。 |
+| `inference_*.csv` | 每个记录到的推理帧包含实际送给策略的 `vx, vy, wz`、225 维观测、12 维模型动作、12 个关节目标，以及推理开始和首次发送时间。如果该帧的目标没被发送，首次发送时间留空。 |
+
+用 CSV 分析关节跟踪时，先对齐关节顺序。反馈日志中的 `q_des` 按策略关节顺序排列，`q`、`dq`、`tau` 和 `temp` 按 SDK 电机顺序排列。
 
 ## 来源与许可证
 

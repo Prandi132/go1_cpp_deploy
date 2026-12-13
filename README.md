@@ -39,6 +39,8 @@ For each slot, add the matching `policy.onnx` and `config.yaml` from a single Go
 | Start + Down | `policies/down/` |
 | Start + Right | `policies/right/` |
 
+The controller is built for policies trained and exported by [go1_rl_ctsmoe](https://github.com/Prandi132/go1_rl_ctsmoe). For a policy trained in another project, adapt the export validation and controller to match its observation layout, scales and history, command interface, joint order, action mapping and control period. Verify the adapted policy offline and in simulation before running it on hardware.
+
 Use a self-contained ONNX export for `go1-flat`, `go1-mixed`, or `go1-mixed-moe-cts`. The controller expects the Go1 RL Lab deployment metadata, a float32 input of shape `[1, 225]` (five 45-value frames), and 12 joint actions every 20 ms.
 
 For example, to fill all four slots from one export:
@@ -76,7 +78,14 @@ The architecture should be `aarch64` or `arm64`. The offline check loads all fou
 
 ## 4. Run the controller
 
-Support the robot for the first test, with its legs clear of people and objects. Put the Go1 in Basic/LowLevel mode according to its firmware instructions and ensure this controller has exclusive access to the low-level UDP interface. The default motor-controller destination is `192.168.123.10:8007` and the local UDP port is `8090`. Change them in `config/config.yaml` if your network differs. Use the onboard computer's SSH address for the file transfer. [Unitree Go1 SDK and firmware requirements](https://github.com/unitreerobotics/unitree_legged_sdk/tree/go1)
+### Prepare the robot before starting the script
+
+1. Power on the Go1 and pair the original remote. Put the robot on a level surface, clear the area around its legs, and release the sticks.
+2. If the robot is standing, hold **L2** and press **A**. Release the buttons and wait until the robot is fully lying down.
+3. With the robot down, press **L1 + L2 + Start** together to enable low-level joint control, then release all buttons. Confirm the sequence against the instructions for your firmware if the remote behaves differently. [Unitree's Go1 low-level control instructions](https://github.com/unitreerobotics/unitree_ros_to_real#run-the-package)
+4. For the first test, support the trunk on a stable stand or harness so the legs can move freely. Keep people clear and stop any other program sending low-level commands before starting this controller.
+
+The default motor-controller destination is `192.168.123.10:8007` and the local UDP port is `8090`. Change them in `config/config.yaml` if needed. SSH uses the onboard computer's address.
 
 Start on the Go1:
 
@@ -84,7 +93,7 @@ Start on the Go1:
 ./run.sh hardware
 ```
 
-Wait for `Go1 LowState ready`. The program starts in Passive.
+Wait for `Go1 LowState ready`. This message confirms that the program has received valid low-level feedback and started in Passive. If the program keeps waiting for `LowState`, stop it with Ctrl+C and check the robot mode and network. Before selecting a policy, press A with the sticks neutral and check that the stand motion settles. Test the policy with the sticks neutral first, then increase commands gradually.
 
 | Remote input | What it does |
 | --- | --- |
@@ -109,7 +118,42 @@ To stop normally, return the sticks to neutral, press A to squat, wait for `Pass
 | `policies/` | Local ONNX exports and their metadata |
 | `docs/DEPLOY.md` | On-robot operation and configuration, also copied into the package |
 
-The shipped configuration disables CSV logging. If you need to replace a policy or edit the velocity ranges on the robot, update the corresponding files in the deployed directory, run the offline check, and restart. Make the same changes in the source checkout before rebuilding so they appear in the next package.
+To replace a policy on the robot, update both export files, run the offline check, and restart the controller. Apply any policy or configuration edits to the source checkout as well to include them in future builds.
+
+### Default joystick command ranges
+
+All four slots have the same initial ranges in `config/velocity_commands.yaml`. Boost applies while RT (R2) is held. These are commanded velocities. The Right slot additionally limits forward acceleration and deceleration to 1 m/s².
+
+| Body-frame command | Normal | RT boost |
+| --- | --- | --- |
+| Forward/backward `vx` (m/s) | −1 to +1 | −2 to +2 |
+| Lateral `vy` (m/s) | −1 to +1 | −0.5 to +0.5 |
+| Yaw rate `wz` (rad/s) | −2 to +2 | −1 to +1 |
+
+Set `boost.enabled: false` for a slot to keep its normal ranges when RT is held. Check the effective ranges with `./run.sh check down`, substituting the slot name as needed.
+
+### CSV logging
+
+Both CSV loggers are off in the supplied configuration. Edit `config/config.yaml` in the deployment directory. Merge these settings into the existing slot section, preserving its other options. The example enables both loggers for Down.
+
+```yaml
+FSM:
+  Velocity_Down:
+    logging:
+      enabled: true
+      dt: 0.01
+    inference_logging:
+      enabled: true
+```
+
+Set the corresponding `enabled` field to `false` to turn a logger off. Keep `inference_logging.enabled: false` explicit on Down and Right when disabled, because those slots default to inference logging if the setting is omitted. Restart the controller after changing these settings.
+
+| File in `policies/<slot>/logs/` | Recorded data |
+| --- | --- |
+| `run_data_*.csv` | Target and measured joint angles, joint velocities, estimated torques and temperatures, IMU, foot forces and contact flags, raw joystick and fixed-command values, and model weights and latent outputs when available. The `dt` setting is the feedback sampling interval in seconds. |
+| `inference_*.csv` | One row per recorded inference step with the effective `vx, vy, wz` sent to the policy, the 225-value observation, 12 model actions, 12 joint targets, and inference and first-send timestamps. The first-send field is blank if the controller never sent that frame's targets. |
+
+For joint-tracking analysis, match the joint order before comparing CSV columns. Feedback `q_des` uses policy joint order, while feedback `q`, `dq`, `tau`, and `temp` use SDK order.
 
 ## Credits
 
