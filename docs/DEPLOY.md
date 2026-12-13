@@ -40,7 +40,9 @@ To stop normally, release the sticks, press A to squat, wait for `Passive`, and 
 
 ## Change a policy or its settings
 
-The controller is built for policies trained and exported by [go1_rl_ctsmoe](https://github.com/Prandi132/go1_rl_ctsmoe). For a policy trained in another project, adapt the export validation and controller to match its observation layout, scales and history, command interface, joint order, action mapping and control period. Verify the adapted policy offline and in simulation before running it on hardware.
+The policies used with this deployment project were trained and exported by [go1_rl_ctsmoe](https://github.com/Prandi132/go1_rl_ctsmoe). Exports from other training projects can use the same controller if they match its deployment interface. The loader ignores `metadata.task`, and `metadata` is optional. If `metadata.format_version` is present, use version 1.
+
+For a policy with a different interface, adapt the observation terms, order, scaling and history, the action-to-joint mapping, or the inference and control timing as needed. The export adapter is in `deploy/robots/go1/src/PolicyExport.cpp`, and the inference loop is in `deploy/robots/go1/src/State_RLBase.cpp`. Verify the adapted policy offline and in simulation before running it on hardware.
 
 Replace both `policy.onnx` and its matching `config.yaml` in `policies/up/`, `policies/left/`, `policies/down/`, or `policies/right/`. Run `./run.sh check <slot>` with the direction name and restart the controller.
 

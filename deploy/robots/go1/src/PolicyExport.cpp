@@ -32,10 +32,12 @@ void require(bool condition, const std::string& message)
 std::filesystem::path validate_export(const YAML::Node& config, const std::filesystem::path& export_dir)
 {
     const auto metadata = config["metadata"];
-    const auto task = metadata["task"].as<std::string>();
-    require(metadata["format_version"].as<int>() == 1 &&
-            (task == "go1-flat" || task == "go1-mixed" || task == "go1-mixed-moe-cts"),
-            "Expected a version-1 Go1 RL Lab export, got task " + task);
+    if (metadata && !metadata.IsNull()) {
+        const auto version = metadata["format_version"];
+        if (version) {
+            require(version.as<int>() == 1, "Unsupported Go1 policy export format version");
+        }
+    }
 
     const auto model = config["deployment_model"];
     require(model["single_observation_size"].as<std::size_t>() == frame_size &&

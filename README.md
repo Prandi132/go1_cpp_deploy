@@ -39,9 +39,11 @@ For each slot, add the matching `policy.onnx` and `config.yaml` from a single Go
 | Start + Down | `policies/down/` |
 | Start + Right | `policies/right/` |
 
-The controller is built for policies trained and exported by [go1_rl_ctsmoe](https://github.com/Prandi132/go1_rl_ctsmoe). For a policy trained in another project, adapt the export validation and controller to match its observation layout, scales and history, command interface, joint order, action mapping and control period. Verify the adapted policy offline and in simulation before running it on hardware.
+The policies used with this deployment project were trained and exported by [go1_rl_ctsmoe](https://github.com/Prandi132/go1_rl_ctsmoe). Exports from other training projects can use the same controller if they match its deployment interface. The loader ignores `metadata.task`, and `metadata` is optional. If `metadata.format_version` is present, use version 1.
 
-Use a self-contained ONNX export for `go1-flat`, `go1-mixed`, or `go1-mixed-moe-cts`. The controller expects the Go1 RL Lab deployment metadata, a float32 input of shape `[1, 225]` (five 45-value frames), and 12 joint actions every 20 ms.
+Use a self-contained `policy.onnx` and a companion `config.yaml` with the `deployment_model` fields expected by the loader. The current controller uses a float32 observation of shape `[1, 225]` (five 45-value frames), body-frame velocity commands, and 12 joint-position actions every 20 ms.
+
+For a policy with a different interface, adapt the observation terms, order, scaling and history, the action-to-joint mapping, or the inference and control timing as needed. The export adapter is in `deploy/robots/go1/src/PolicyExport.cpp`, and the inference loop is in `deploy/robots/go1/src/State_RLBase.cpp`. Verify the adapted policy offline and in simulation before running it on hardware.
 
 For example, to fill all four slots from one export:
 

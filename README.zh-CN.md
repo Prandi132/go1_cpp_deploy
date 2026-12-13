@@ -41,9 +41,11 @@ python -m pip install 'cmake>=3.18,<5'
 | Start + 下 | `policies/down/` |
 | Start + 右 | `policies/right/` |
 
-本部署程序面向由 [go1_rl_ctsmoe](https://github.com/Prandi132/go1_rl_ctsmoe) 训练并导出的 Go1 策略。如果要部署其他项目训练的策略，需要针对其观测布局、缩放与历史帧、速度指令接口、关节顺序、动作映射和控制周期适配导出校验与控制器。完成适配后，先做离线检查和仿真验证，再上真机。
+本项目使用的策略由 [go1_rl_ctsmoe](https://github.com/Prandi132/go1_rl_ctsmoe) 训练和导出。其他训练项目的策略只要符合部署接口，也可以使用同一个控制器。加载器忽略 `metadata.task`，允许省略整个 `metadata`。如果声明了 `metadata.format_version`，当前支持版本 1。
 
-支持 Go1 RL Lab 中 `go1-flat`、`go1-mixed` 和 `go1-mixed-moe-cts` 任务的自包含 ONNX 导出。控制器读取导出的部署元数据，每 20 ms 接收一个形状为 `[1, 225]` 的 float32 观测（5 帧，每帧 45 维），并输出 12 个关节动作。
+请提供自包含的 `policy.onnx`，以及包含加载器所需 `deployment_model` 字段的配套 `config.yaml`。当前控制器使用形状为 `[1, 225]` 的 float32 观测（5 帧，每帧 45 维）和机身坐标系速度指令，每 20 ms 推理一次，输出 12 个关节位置动作。
+
+如果策略接口不同，按需调整观测项、拼接顺序、缩放与历史帧、动作到关节的映射，以及推理和控制周期。导出配置适配在 `deploy/robots/go1/src/PolicyExport.cpp`，推理循环在 `deploy/robots/go1/src/State_RLBase.cpp`。完成适配后，先做离线检查和仿真验证，再上真机。
 
 如果用同一个策略填充四档，可将下面的路径替换为你的导出目录。
 
