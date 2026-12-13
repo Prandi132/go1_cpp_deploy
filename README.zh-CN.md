@@ -78,7 +78,7 @@ getconf GNU_LIBC_VERSION
 ./run.sh check
 ```
 
-`uname -m` 应显示 `aarch64` 或 `arm64`。离线检查会分别加载四档策略并执行一次 CPU 推理，期间不会向电机发送指令。只检查右档时可运行 `./run.sh check right`。
+`uname -m` 应显示 `aarch64` 或 `arm64`。离线检查会分别加载四档策略并执行一次 CPU 推理，期间不会向电机发送指令。只检查右档可运行 `./run.sh check right`，检查单独的导出目录可运行 `./run.sh check /path/to/export`。
 
 ## 4. 启动控制并使用遥控器
 
@@ -111,6 +111,8 @@ getconf GNU_LIBC_VERSION
 
 正常退出时，先松开摇杆，按 A 下蹲，等终端显示 `Passive` 后在运行控制器的终端按 Ctrl+C。如果需要在 SSH 断开后继续运行，先在 Go1 上执行 `tmux new -s go1`，再在会话中启动控制器。重新登录后用 `tmux attach -t go1` 回到控制终端。机载电脑和 Go1 电机控制板之间的连接需要保持畅通。
 
+低层反馈超时或策略运行中检测到机身姿态异常时，控制器会回到 Passive。UDP 发包路径直接下发状态生成的关节目标和 PD 增益，SDK 功率保护与位置限幅均未启用。
+
 ## 配置和目录
 
 | 路径 | 用途 |
@@ -120,7 +122,6 @@ getconf GNU_LIBC_VERSION
 | `config/config.yaml` | UDP 地址、站蹲控制、固定速度指令和分档设置 |
 | `config/velocity_commands.yaml` | 四档各自的常规和 RT Boost 速度范围 |
 | `policies/` | 本地 ONNX 策略和对应的导出元数据 |
-| `docs/DEPLOY.md` | 实机操作和配置说明，也会随部署包复制 |
 
 在 Go1 上更换策略时，把新导出的 ONNX 和 YAML 一起替换到对应档位，离线检查后再重启控制器。若希望后续打包保留策略或配置的修改，也要同步更新源码工作区。
 

@@ -76,7 +76,7 @@ getconf GNU_LIBC_VERSION
 ./run.sh check
 ```
 
-The architecture should be `aarch64` or `arm64`. The offline check loads all four policies and runs CPU inference without sending motor commands. Use `./run.sh check right` to check only the Right slot.
+The architecture should be `aarch64` or `arm64`. The offline check loads all four policies and runs CPU inference without sending motor commands. Use `./run.sh check right` to check only the Right slot or `./run.sh check /path/to/export` to check a standalone export.
 
 ## 4. Run the controller
 
@@ -109,6 +109,8 @@ Wait for `Go1 LowState ready`. This message confirms that the program has receiv
 
 To stop normally, return the sticks to neutral, press A to squat, wait for `Passive`, and then press Ctrl+C in the Go1 terminal. If you need the process to survive an SSH disconnect, launch it inside `tmux new -s go1` on the Go1. Reconnect with `tmux attach -t go1` to stop the controller from that terminal. The onboard computer still needs its connection to the Go1 motor controller.
 
+The controller returns to Passive if LowState feedback goes stale or a policy-state orientation fault is detected. The UDP path sends the state's joint targets and PD gains directly, with no SDK power or position limiting.
+
 ## Configuration and layout
 
 | Path | Purpose |
@@ -118,7 +120,6 @@ To stop normally, return the sticks to neutral, press A to squat, wait for `Pass
 | `config/config.yaml` | UDP addresses, pose control, fixed command, and per-slot options |
 | `config/velocity_commands.yaml` | Normal and RT boost velocity ranges by slot |
 | `policies/` | Local ONNX exports and their metadata |
-| `docs/DEPLOY.md` | On-robot operation and configuration, also copied into the package |
 
 To replace a policy on the robot, update both export files, run the offline check, and restart the controller. Apply any policy or configuration edits to the source checkout as well to include them in future builds.
 
