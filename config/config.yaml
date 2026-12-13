@@ -1,0 +1,56 @@
+# Go1 LowLevel UDP. Use an Ethernet interface on the robot's subnet.
+robot_ip: 192.168.123.10
+robot_port: 8007
+local_port: 8090
+
+# Paths point to export directories containing policy.onnx and config.yaml.
+# Relative paths are resolved from this file. A single export fills vacant slots.
+policies:
+  up: ../policies/up
+  down: ../policies/down
+  left: ../policies/left
+  right: ../policies/right
+
+# Fallback joystick limits for legacy bundles without velocity_commands.yaml.
+# Set each slot's normal and RT ranges in the sibling velocity_commands.yaml.
+velocity_limits: [0.5, 0.3, 1.0]
+
+# Press Y while a policy is active to toggle this body velocity preset.
+# Set duration to 0 for manual start/stop. Units are m/s, rad/s, and seconds.
+fixed_command:
+  enabled: true
+  lin_vel_x: 0.3
+  lin_vel_y: 0.0
+  ang_vel_z: 0.0
+  duration: 3.5
+
+# Stand and squat PD settings. Duration is in seconds.
+pose_control:
+  kp: 30.0
+  kd: 0.9
+  duration: 2.0
+
+
+# Optional per-policy settings, following the upstream Go2 FSM sections.
+FSM:
+  Velocity_Down:
+    inference_logging:
+      enabled: false
+  Velocity_Right:
+    inference_logging:
+      enabled: false
+    velocity_command_damping:
+      enabled: true
+      vx:
+        speed_points: [0.0, 2.0]
+        time_constants: [0.0, 0.0]
+        max_acceleration: 1.0
+        max_deceleration: 1.0
+    logging:
+      enabled: false
+      dt: 0.01
+    joint_pos_udp:
+      enabled: false
+      host: 192.168.1.255
+      port: 15000
+      dt: 0.1

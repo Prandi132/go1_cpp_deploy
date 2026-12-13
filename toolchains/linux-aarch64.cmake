@@ -1,0 +1,11 @@
+set(CMAKE_SYSTEM_NAME Linux)
+set(CMAKE_SYSTEM_PROCESSOR aarch64)
+
+set(toolchain "${CMAKE_CURRENT_LIST_DIR}/aarch64--glibc--stable-2020.08-1")
+set(tuple "aarch64-buildroot-linux-gnu")
+set(CMAKE_CXX_COMPILER "${toolchain}/bin/${tuple}-g++")
+set(CMAKE_SYSROOT "${toolchain}/${tuple}/sysroot")
+set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)

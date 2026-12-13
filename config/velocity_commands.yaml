@@ -1,0 +1,49 @@
+# Body-frame joystick ranges by Start + direction slot.
+# Linear speeds are in m/s. Yaw rate is in rad/s.
+up:
+  ranges:
+    lin_vel_x: [-1.0, 1.0]
+    lin_vel_y: [-1.0, 1.0]
+    ang_vel_z: [-2.0, 2.0]
+  boost:
+    enabled: true
+    ranges:
+      lin_vel_x: [-2.0, 2.0]
+      lin_vel_y: [-0.5, 0.5]
+      ang_vel_z: [-1.0, 1.0]
+
+down:
+  ranges:
+    lin_vel_x: [-1.0, 1.0]
+    lin_vel_y: [-1.0, 1.0]
+    ang_vel_z: [-2.0, 2.0]
+  boost:
+    enabled: true
+    ranges:
+      lin_vel_x: [-2.0, 2.0]
+      lin_vel_y: [-0.5, 0.5]
+      ang_vel_z: [-1.0, 1.0]
+
+left:
+  ranges:
+    lin_vel_x: [-1.0, 1.0]
+    lin_vel_y: [-1.0, 1.0]
+    ang_vel_z: [-2.0, 2.0]
+  boost:
+    enabled: true
+    ranges:
+      lin_vel_x: [-2.0, 2.0]
+      lin_vel_y: [-0.5, 0.5]
+      ang_vel_z: [-1.0, 1.0]
+
+right:
+  ranges:
+    lin_vel_x: [-1.0, 1.0]
+    lin_vel_y: [-1.0, 1.0]
+    ang_vel_z: [-2.0, 2.0]
+  boost:
+    enabled: true
+    ranges:
+      lin_vel_x: [-2.0, 2.0]
+      lin_vel_y: [-0.5, 0.5]
+      ang_vel_z: [-1.0, 1.0]
